@@ -68,8 +68,15 @@ in `vehicle_systems.model_assembler` and, for vehicles whose definition
 carries its own chassis `lodSettings` (mostly wheeled and siege-mode
 vehicles), in `items.readers.shared_readers`. In those two modules only, the
 mod replaces the `shared_components` name with a proxy whose `LodSettings`
-substitutes a near-zero distance and a priority cap of 0. Every other
-attribute is passed through, and no other module is touched.
+substitutes a near-zero distance and a priority cap of 0, but only when it
+is called from one of the chassis builders (wheel, track-node and suspension
+animators, spline tracks, and the definition reader). Every other
+`LodSettings` and every other attribute is passed through, and no other
+module is touched.
+
+The simple tracks are deliberately left alone: the game builds them with an
+infinite distance so a vehicle always has tracks. 1.0.0 and 1.0.1 forced
+those too, which made the tracks of other tanks disappear in sniper mode.
 
 Both are needed. The player's own vehicle has its LOD computed as top
 priority, so the distance alone stops its animation. Every other vehicle goes

@@ -11,7 +11,8 @@ This mod makes that state permanent. The chassis animators get their limits
 from shared_components.LodSettings(maxLodDistance, maxPriority), built in
 model_assembler and, for vehicles whose definition carries its own chassis
 lodSettings (mostly wheeled and siege-mode vehicles), in shared_readers. Both
-places get a LodSettings that substitutes a near-zero distance and a priority
+places get a LodSettings that, when called from one of the chassis builders
+listed in _CHASSIS_BUILDERS, substitutes a near-zero distance and a priority
 cap of 0.
 
 The distance alone is enough for the player's own vehicle, whose LOD is
@@ -24,13 +25,33 @@ Wheels no longer spin and the suspension no longer flexes, on every vehicle.
 Python 2.7 (the game client's interpreter).
 """
 
+import sys
+
 FORCED_LOD_DISTANCE = 0.01
 FORCED_MAX_PRIORITY = 0
 _LOG_PREFIX = '[d3dmetal_wheel_fix]'
 
+# The functions whose LodSettings drive the animated chassis. Every other
+# LodSettings built in those modules is left alone: in particular the simple
+# tracks, built with an infinite distance so that a vehicle always has
+# tracks (forcing those hid the tracks in sniper mode in 1.0.0 and 1.0.1),
+# and the traces, sensors and collision collector.
+_CHASSIS_BUILDERS = frozenset((
+    # vehicle_systems.model_assembler
+    'createGeneralWheelsAnimator',
+    'createTankWheelsAnimator',
+    'createTrackNodesAnimator',
+    'assembleSuspensionIfNeed',
+    'assembleSplineTracks',
+    # items.readers.shared_readers: groundNodes and leveredSuspension lodSettings
+    'readLodSettings',
+))
+
 
 def _forcedLodSettings(original):
     def LodSettings(*args, **kwargs):
+        if sys._getframe(1).f_code.co_name not in _CHASSIS_BUILDERS:
+            return original(*args, **kwargs)
         kwargs.pop('maxLodDistance', None)
         kwargs.pop('maxPriority', None)
         args = (FORCED_LOD_DISTANCE, FORCED_MAX_PRIORITY) + tuple(args[2:])

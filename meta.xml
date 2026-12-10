@@ -1,6 +1,6 @@
 <root>
     <id>com.github.mquinnv.d3dmetal_wheel_fix</id>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <name>D3DMetal wheel fix</name>
     <description>Stops road wheels flying off nearby tanks when the game runs on a Mac under D3DMetal (CrossOver, Game Porting Toolkit) with Improved graphics.</description>
 </root>
