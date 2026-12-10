@@ -40,7 +40,10 @@ When it is working, `game.log` in the game folder contains:
     [d3dmetal_wheel_fix] active: chassis animation disabled at every distance
 
 After each game update, copy the file into the new `mods/<game version>/`
-folder. To remove the mod, delete the file.
+folder. Modpack installers (Aslain's, for example) can clear that folder, so
+copy it again after running one. To remove the mod, delete the file.
+
+If you have 1.0.0 installed, delete it when you add 1.0.1.
 
 ## Tested with
 
@@ -59,11 +62,20 @@ The package is written to `dist/`. The version comes from `meta.xml`.
 
 ## How it works
 
-`vehicle_systems.model_assembler` builds the distance limits for the chassis
-animators with `shared_components.LodSettings(distance, priority)`. The mod
-replaces the `shared_components` name inside `model_assembler` with a proxy
-whose `LodSettings` substitutes a near-zero distance; every other attribute
-is passed through, and no other module is touched.
+The chassis animators get their limits from
+`shared_components.LodSettings(maxLodDistance, maxPriority)`. Those are built
+in `vehicle_systems.model_assembler` and, for vehicles whose definition
+carries its own chassis `lodSettings` (mostly wheeled and siege-mode
+vehicles), in `items.readers.shared_readers`. In those two modules only, the
+mod replaces the `shared_components` name with a proxy whose `LodSettings`
+substitutes a near-zero distance and a priority cap of 0. Every other
+attribute is passed through, and no other module is touched.
+
+Both are needed. The player's own vehicle has its LOD computed as top
+priority, so the distance alone stops its animation. Every other vehicle goes
+through the engine's priority budget, and with the default cap (none) it kept
+animating however small the distance was. That was the bug in 1.0.0: your
+own tank was fixed, the tanks around you were not.
 
 The underlying fault is in how D3DMetal draws the animated chassis, and is
 not fixed here. If a later D3DMetal or game release fixes it, remove the mod

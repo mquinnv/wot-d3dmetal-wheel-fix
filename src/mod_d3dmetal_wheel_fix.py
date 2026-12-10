@@ -7,35 +7,41 @@ wheels leave the suspension and orbit one point near the drive sprocket. The
 same vehicles are drawn correctly once they are far enough away that the
 engine stops animating the chassis.
 
-This mod makes that state permanent. The vehicle assembler builds the
-animators' distance limits with shared_components.LodSettings(distance,
-priority); here the distance it passes is replaced with a near-zero value, so
-the chassis is never animated. Wheels no longer spin and the suspension no
-longer flexes, on every vehicle.
+This mod makes that state permanent. The chassis animators get their limits
+from shared_components.LodSettings(maxLodDistance, maxPriority), built in
+model_assembler and, for vehicles whose definition carries its own chassis
+lodSettings (mostly wheeled and siege-mode vehicles), in shared_readers. Both
+places get a LodSettings that substitutes a near-zero distance and a priority
+cap of 0.
+
+The distance alone is enough for the player's own vehicle, whose LOD is
+computed as top priority. Every other vehicle goes through the engine's
+priority budget, and with the default cap (None, no cap) it stayed animated
+however small the distance; the cap of 0 takes them out of it as well.
+
+Wheels no longer spin and the suspension no longer flexes, on every vehicle.
 
 Python 2.7 (the game client's interpreter).
 """
 
 FORCED_LOD_DISTANCE = 0.01
+FORCED_MAX_PRIORITY = 0
 _LOG_PREFIX = '[d3dmetal_wheel_fix]'
 
 
 def _forcedLodSettings(original):
     def LodSettings(*args, **kwargs):
-        if args:
-            args = (FORCED_LOD_DISTANCE,) + tuple(args[1:])
-        else:
-            for key in list(kwargs):
-                if 'ist' in key:
-                    kwargs[key] = FORCED_LOD_DISTANCE
+        kwargs.pop('maxLodDistance', None)
+        kwargs.pop('maxPriority', None)
+        args = (FORCED_LOD_DISTANCE, FORCED_MAX_PRIORITY) + tuple(args[2:])
         return original(*args, **kwargs)
 
     return LodSettings
 
 
 class _SharedComponentsProxy(object):
-    """Stands in for the shared_components module inside model_assembler only,
-    so no other user of LodSettings is affected."""
+    """Stands in for the shared_components module inside the chassis LOD
+    builders only, so no other user of the module is affected."""
 
     def __init__(self, module):
         object.__setattr__(self, '_module', module)
@@ -45,17 +51,37 @@ class _SharedComponentsProxy(object):
         return getattr(object.__getattribute__(self, '_module'), name)
 
 
+def _proxyIn(module):
+    """Swaps the proxy into module.shared_components. Returns False if the
+    module does not look as expected."""
+    current = getattr(module, 'shared_components', None)
+    if isinstance(current, _SharedComponentsProxy):
+        return True
+    if current is None or not hasattr(current, 'LodSettings'):
+        return False
+    module.shared_components = _SharedComponentsProxy(current)
+    return True
+
+
 def _install():
     from vehicle_systems import model_assembler
-    module = getattr(model_assembler, 'shared_components', None)
-    if module is None or not hasattr(module, 'LodSettings'):
+    if not _proxyIn(model_assembler):
         print '%s NOT active: model_assembler.shared_components.LodSettings not found ' \
               '(the game client changed; the mod needs an update)' % _LOG_PREFIX
         return
-    if isinstance(module, _SharedComponentsProxy):
-        return
-    model_assembler.shared_components = _SharedComponentsProxy(module)
     print '%s active: chassis animation disabled at every distance' % _LOG_PREFIX
+    # Chassis lodSettings written in a vehicle's own definition (groundNodes,
+    # leveredSuspension). Vehicle definitions are read on first use, after
+    # mods load, so they pick this up.
+    try:
+        from items.readers import shared_readers
+        if not _proxyIn(shared_readers):
+            print '%s warning: shared_readers.shared_components.LodSettings not found; ' \
+                  'vehicles with their own chassis lodSettings stay animated' % _LOG_PREFIX
+    except Exception:
+        import traceback
+        print '%s warning: could not patch shared_readers' % _LOG_PREFIX
+        traceback.print_exc()
 
 
 try:
