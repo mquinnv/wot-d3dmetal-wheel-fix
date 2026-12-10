@@ -17,13 +17,17 @@ Turning track physics off in the graphics settings does not help.
 
 ## What the mod does
 
-The game stops animating a vehicle's chassis (wheel spin, suspension travel)
-once the vehicle is far enough from the camera, and at that point the wheels
-are drawn correctly. The mod makes the game treat every vehicle as being past
-that distance all the time.
+The game animates road wheels and suspension only within a set distance of
+the camera, and beyond that distance the wheels are drawn correctly. The mod
+reduces that animation distance to almost zero for road wheels, track nodes
+and some suspension setups (including the suspension of wheeled vehicles).
 
-The cost: **wheels do not spin and the suspension does not flex**, on every
-vehicle.
+The cost: **road wheels do not spin and the suspension does not flex**.
+Tracks are still drawn and still scroll.
+
+The mod is active whenever it is installed, on **any** graphics backend: it
+does not detect D3DMetal. If you play on Windows, or on a Mac with DXVK or
+DXMT, you do not need it.
 
 It changes nothing else. It is purely visual, reads no game state and gives
 no gameplay information.
